@@ -1,0 +1,1087 @@
+/*! Pacific War: design tokens and component classes.
+    Load this file, then pacific-war.js (slide changes, timeline, progress bar).
+
+    One <section> per slide:
+
+    <main class="pw-deck pw-deck--full" aria-label="The Pacific War">
+      <section class="pw-slide" data-date="1941-12-07" data-duration="12">
+        <figure class="pw-photo"><img class="pw-photo__img" src="photo.jpg" alt="What the photo shows"></figure>
+        <div class="pw-overlay"></div>
+        <div class="pw-lower-third">
+          <p class="pw-date">7 December 1941</p>
+          <h2 class="pw-title">Pearl Harbor</h2>
+          <hr class="pw-rule">
+          <ul class="pw-list">
+            <li>Carrier aircraft strike shortly before 8 a.m.</li>
+            <li>Battleship Row burns at its moorings</li>
+          </ul>
+        </div>
+        <div class="pw-stamp" aria-hidden="true"></div>
+        <p class="pw-credit">Photo: source and licence</p>
+      </section>
+    </main>
+    <script src="pacific-war.js"></script>
+
+    data-date      YYYY-MM or YYYY-MM-DD, moves the timeline (1941 to 1945)
+    data-duration  seconds: length of the Ken Burns zoom, and of autoplay
+    Slides         pw-slide--hero, pw-slide--map, pw-slide--somber
+    Photos         pw-photo--pull zooms out; --pw-focus-x / --pw-focus-y place the subject
+    Overlays       pw-overlay--left, pw-overlay--bottom
+    Body           pw-list, pw-lead, pw-quote, pw-figures > pw-figure (--war), pw-date--inline
+    Charts         figure.pw-map > svg (data-pw-compact-viewbox: tighter view on phones)
+                   path.pw-route (--axis, --allied, --reach, --march) with pathLength="1",
+                   data-head (arrowhead), --pw-delay and --pw-dur
+                   g.pw-marker (--axis, --minor: no label on phones) holding
+                   circle.pw-marker__ring, circle.pw-marker__dot, text.pw-marker__label,
+                   text.pw-marker__date; figcaption.pw-legend > span.pw-legend__item
+    Deck options   data-pw-display="oswald", data-pw-motion="off", data-pw-autoplay
+    Keys           arrows, space, Home, End, R replay, A autoplay, F full screen */
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&family=Stardos+Stencil:wght@700&display=swap");
+
+/* ==========================================================================
+   0. Design tokens
+   ========================================================================== */
+
+:root {
+  /* Type families */
+  --pw-font-display: "Bebas Neue", "Oswald", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", Impact, sans-serif;
+  --pw-font-oswald: "Oswald", "Bebas Neue", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", Impact, sans-serif;
+  --pw-font-body: "Source Serif 4", "Source Serif Pro", "Source Serif", Georgia, "Times New Roman", serif;
+  --pw-font-stencil: "Stardos Stencil", "Bebas Neue", "Oswald", Impact, sans-serif;
+
+  /* Colour */
+  --pw-abyss: #0a0e1a;
+  --pw-hull: #121a2b;
+  --pw-rivet: #2b3752;
+  --pw-land: #1f2a45;
+  --pw-coast: #5a6b92;
+  --pw-bone: #ece6d8;
+  --pw-steel: #8a97a8;
+  --pw-red: #c0392b;
+  --pw-red-bright: #e0594a;
+  --pw-gold: #d4a017;
+  --pw-gold-bright: #ffd86b;
+  --pw-shade: rgba(10, 14, 26, 0.85);
+  --pw-shade-mid: rgba(10, 14, 26, 0.58);
+  --pw-shade-clear: rgba(10, 14, 26, 0);
+  --pw-scrim: rgba(10, 14, 26, 0.5);
+  --pw-gold-glow: rgba(212, 160, 23, 0.7);
+  --pw-gold-faint: rgba(212, 160, 23, 0.22);
+
+  /* Stage-unit scale (multipliers of --pw-u) */
+  --pw-size-hero: 11;
+  --pw-size-title: 6.4;
+  --pw-size-section: 3.4;
+  --pw-size-date: 3;
+  --pw-size-figure: 7;
+  --pw-size-quote: 3.1;
+  --pw-size-lead: 2.2;
+  --pw-size-body: 1.75;
+  --pw-size-caption: 1.1;
+  --pw-size-label: 1.35;
+  --pw-size-stamp: 3.2;
+  --pw-step-1: 0.5;
+  --pw-step-2: 1;
+  --pw-step-3: 1.5;
+  --pw-step-4: 2;
+  --pw-step-5: 3;
+  --pw-step-6: 4;
+  --pw-step-7: 6;
+  --pw-measure: 46;
+
+  /* Fixed lengths */
+  --pw-rule-weight: 2px;
+  --pw-progress-weight: 3px;
+  --pw-hairline: 1px;
+  --pw-min-body: 14px;
+  --pw-min-caption: 12px;
+
+  /* Radius */
+  --pw-radius-stamp: 3px;
+  --pw-radius-panel: 4px;
+  --pw-radius-round: 999px;
+
+  /* Shadow */
+  --pw-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 12px rgba(10, 14, 26, 0.6);
+  --pw-line-glow: 0 0 12px rgba(212, 160, 23, 0.65);
+
+  /* Opacity */
+  --pw-grain-opacity: 0.08;
+  --pw-stamp-opacity: 0.9;
+
+  /* Photo grade */
+  --pw-photo-grayscale: 1;
+  --pw-photo-sepia: 0.14;
+  --pw-photo-contrast: 1.08;
+  --pw-photo-brightness: 0.84;
+
+  /* Motion */
+  --pw-ease-cine: cubic-bezier(0.22, 1, 0.36, 1);
+  --pw-ease-draw: cubic-bezier(0.45, 0.05, 0.25, 1);
+  --pw-dur-slide: 900ms;
+  --pw-dur-leave: 360ms;
+  --pw-dur-rise: 900ms;
+  --pw-dur-rule: 800ms;
+  --pw-dur-glow: 2200ms;
+  --pw-dur-route: 2600ms;
+  --pw-dur-kenburns: 12s;
+  --pw-stagger: 150ms;
+  --pw-delay-date: 200ms;
+  --pw-delay-title: 350ms;
+  --pw-delay-rule: 600ms;
+  --pw-delay-list: 850ms;
+  --pw-delay-stamp: 1100ms;
+  --pw-delay-map: 700ms;
+  --pw-kb-from: 1;
+  --pw-kb-to: 1.08;
+  --pw-slide-scale: 1.02;
+}
+
+/* ==========================================================================
+   1. Deck: the stage, its unit and its derived tokens
+   ========================================================================== */
+
+.pw-deck {
+  /* One stage unit is 1% of the width of the largest 16:9 box that fits.
+     Portrait screens get a larger share so text stays readable. */
+  --pw-u: max(min(1cqw, 1.7778cqh), min(2.2cqw, 1.1cqh));
+
+  --pw-weight-display: 400;
+  --pw-safe-x: calc(var(--pw-u) * var(--pw-step-7));
+  --pw-safe-top: calc(var(--pw-u) * var(--pw-step-6));
+  --pw-hud-clearance: calc(var(--pw-u) * 8.4);
+  --pw-rise: calc(var(--pw-u) * 2.4);
+
+  /* Parallax travel. Photo values stay smaller than text values. */
+  --pw-parallax-photo: calc(var(--pw-u) * 0.45);
+  --pw-parallax-text: calc(var(--pw-u) * 1.15);
+  --pw-entry-photo: calc(var(--pw-u) * 1.2);
+  --pw-entry-text: calc(var(--pw-u) * 4);
+
+  /* Set by the runtime. */
+  --pw-mx: 0;
+  --pw-my: 0;
+  --pw-dir: 1;
+  --pw-progress: 0;
+
+  /* Subject position inside photos. Override per slide. */
+  --pw-focus-x: 68%;
+  --pw-focus-y: 50%;
+
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container: pw-deck / size;
+  counter-reset: pw-slide;
+  background: var(--pw-abyss);
+  color: var(--pw-bone);
+  font-family: var(--pw-font-body);
+  font-optical-sizing: auto;
+  line-height: 1.45;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pw-deck--full {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+}
+
+.pw-deck *,
+.pw-deck *::before,
+.pw-deck *::after { box-sizing: border-box; }
+
+.pw-deck:focus { outline: none; }
+.pw-deck:focus-visible { outline: 2px solid var(--pw-gold-bright); outline-offset: -2px; }
+
+.pw-deck[data-pw-display="oswald"],
+[data-pw-display="oswald"] .pw-deck {
+  --pw-font-display: var(--pw-font-oswald);
+  --pw-weight-display: 500;
+}
+
+/* ==========================================================================
+   2. Slide and transition: dissolve plus 1.0 to 1.02 scale
+   ========================================================================== */
+
+.pw-slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  counter-increment: pw-slide;
+  background: var(--pw-abyss);
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Incoming slide dissolves in on top. */
+.pw-slide.is-active {
+  z-index: 2;
+  opacity: 1;
+  visibility: visible;
+  transform: scale(var(--pw-slide-scale));
+  transition:
+    opacity var(--pw-dur-slide) var(--pw-ease-cine),
+    transform var(--pw-dur-slide) var(--pw-ease-cine),
+    visibility 0s;
+}
+
+/* Outgoing slide stays opaque underneath, so the dissolve never dips to black.
+   "transition: none" snaps a half-dissolved slide to full when the speaker clicks again. */
+.pw-slide.is-leaving {
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
+  transform: scale(var(--pw-slide-scale));
+  transition: none;
+}
+
+/* Without the script, show the first slide. */
+.pw-deck:not(.pw-deck--ready) > .pw-slide:first-of-type { opacity: 1; visibility: visible; }
+
+/* ==========================================================================
+   3. Backdrop: photo, overlay, film grain
+   ========================================================================== */
+
+.pw-photo {
+  position: absolute;
+  inset: -3%;            /* overscan for parallax */
+  z-index: 0;
+  margin: 0;
+  translate:
+    calc(var(--pw-mx) * var(--pw-parallax-photo) * -1)
+    calc(var(--pw-my) * var(--pw-parallax-photo) * -1);
+  transition: translate 1100ms var(--pw-ease-cine);
+}
+
+.pw-photo__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: var(--pw-focus-x) var(--pw-focus-y);
+  transform-origin: var(--pw-focus-x) var(--pw-focus-y);
+  filter:
+    grayscale(var(--pw-photo-grayscale))
+    sepia(var(--pw-photo-sepia))
+    contrast(var(--pw-photo-contrast))
+    brightness(var(--pw-photo-brightness));
+}
+
+/* Zoom out instead of in. */
+.pw-photo--pull { --pw-kb-from: 1.08; --pw-kb-to: 1; }
+
+/* Default overlay: dark where the lower third sits, clear toward the subject. */
+.pw-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, var(--pw-shade) 0%, var(--pw-shade-mid) 32%, var(--pw-shade-clear) 66%),
+    linear-gradient(to right, var(--pw-shade) 0%, var(--pw-shade) 36%, var(--pw-shade-mid) 56%, var(--pw-shade-clear) 84%);
+}
+.pw-overlay--left {
+  background: linear-gradient(to right, var(--pw-shade) 0%, var(--pw-shade) 40%, var(--pw-shade-clear) 88%);
+}
+.pw-overlay--bottom {
+  background: linear-gradient(to top, var(--pw-shade) 0%, var(--pw-shade) 36%, var(--pw-shade-clear) 82%);
+}
+
+/* Vignette */
+.pw-overlay::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 95% at 62% 42%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+/* Film grain sits over the picture and under the type. The noise is white with
+   varying alpha: it lightens like a screen blend without the cost of one. */
+.pw-overlay::before {
+  content: "";
+  position: absolute;
+  inset: -128px;
+  opacity: var(--pw-grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.3 0 0 0 -0.82'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+  animation: pw-grain 900ms steps(1, end) infinite;
+}
+
+/* ==========================================================================
+   4. Lower third: date, title, gold rule, body
+   ========================================================================== */
+
+.pw-lower-third {
+  position: absolute;
+  z-index: 2;
+  left: var(--pw-safe-x);
+  bottom: var(--pw-hud-clearance);
+  width: min(max(calc(var(--pw-u) * var(--pw-measure)), 330px), calc(100% - 2 * var(--pw-safe-x)));
+  translate:
+    calc(var(--pw-mx) * var(--pw-parallax-text) * -1)
+    calc(var(--pw-my) * var(--pw-parallax-text) * -0.55);
+  transition: translate 1100ms var(--pw-ease-cine);
+}
+
+/* Soft scrim: keeps type readable even if the photo behind it is bright. */
+.pw-lower-third::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--pw-u) * 3) 0 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: calc(var(--pw-u) * 5);
+  background: var(--pw-scrim);
+  box-shadow: 0 0 calc(var(--pw-u) * 7) calc(var(--pw-u) * 5) var(--pw-scrim);
+}
+
+.pw-date {
+  margin: 0 0 calc(var(--pw-u) * var(--pw-step-2));
+  font-family: var(--pw-font-display);
+  font-size: max(18px, calc(var(--pw-u) * var(--pw-size-date)));
+  font-weight: var(--pw-weight-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--pw-gold);
+  text-shadow:
+    0 0 0 rgba(212, 160, 23, 0),
+    0 0 0.35em rgba(212, 160, 23, 0.28),
+    0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+/* A date inside running text. */
+.pw-date--inline {
+  display: inline;
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.pw-title {
+  margin: 0;
+  font-family: var(--pw-font-display);
+  font-size: max(30px, calc(var(--pw-u) * var(--pw-size-title)));
+  font-weight: var(--pw-weight-display);
+  line-height: 0.96;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  text-shadow: var(--pw-text-shadow);
+}
+.pw-title--hero {
+  font-size: max(46px, calc(var(--pw-u) * var(--pw-size-hero)));
+  line-height: 0.9;
+}
+.pw-title--section { font-size: max(24px, calc(var(--pw-u) * var(--pw-size-section))); }
+
+.pw-rule {
+  display: block;
+  width: 100%;
+  height: var(--pw-rule-weight);
+  margin: calc(var(--pw-u) * var(--pw-step-3)) 0;
+  border: 0;
+  background: var(--pw-gold);
+  transform-origin: left center;
+}
+
+.pw-list {
+  display: grid;
+  gap: calc(var(--pw-u) * var(--pw-step-2));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: max(var(--pw-min-body), calc(var(--pw-u) * var(--pw-size-body)));
+  line-height: 1.4;
+  text-shadow: var(--pw-text-shadow);
+}
+.pw-list > li {
+  position: relative;
+  margin: 0;
+  padding-left: 1.35em;
+  text-wrap: pretty;
+}
+/* Red plotting mark */
+.pw-list > li::before {
+  content: "";
+  position: absolute;
+  top: 0.5em;
+  left: 0.08em;
+  width: 0.4em;
+  height: 0.4em;
+  background: var(--pw-red);
+  rotate: 45deg;
+}
+.pw-list > li:nth-child(2) { --pw-i: 1; }
+.pw-list > li:nth-child(3) { --pw-i: 2; }
+.pw-list > li:nth-child(4) { --pw-i: 3; }
+.pw-list > li:nth-child(5) { --pw-i: 4; }
+.pw-list > li:nth-child(6) { --pw-i: 5; }
+.pw-list > li:nth-child(7) { --pw-i: 6; }
+.pw-list > li:nth-child(8) { --pw-i: 7; }
+
+.pw-lead {
+  max-width: 32em;
+  margin: 0;
+  font-size: max(var(--pw-min-body), calc(var(--pw-u) * var(--pw-size-lead)));
+  line-height: 1.4;
+  text-wrap: pretty;
+  text-shadow: var(--pw-text-shadow);
+}
+
+/* Large figures */
+.pw-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--pw-u) * var(--pw-step-3)) calc(var(--pw-u) * var(--pw-step-6));
+  margin-top: calc(var(--pw-u) * var(--pw-step-4));
+}
+.pw-list ~ .pw-figures { --pw-after: 3; }
+.pw-figure { --pw-i: var(--pw-after, 0); display: grid; align-content: start; gap: 0.25em; margin: 0; }
+.pw-figure:nth-child(2) { --pw-i: calc(var(--pw-after, 0) + 1); }
+.pw-figure:nth-child(3) { --pw-i: calc(var(--pw-after, 0) + 2); }
+.pw-figure__value {
+  font-family: var(--pw-font-display);
+  font-size: max(34px, calc(var(--pw-u) * var(--pw-size-figure)));
+  font-weight: var(--pw-weight-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 0.9;
+  letter-spacing: 0.03em;
+  text-shadow: var(--pw-text-shadow);
+}
+.pw-figure--war .pw-figure__value { color: var(--pw-red-bright); }
+.pw-figure__label {
+  max-width: 15em;
+  font-size: max(var(--pw-min-caption), calc(var(--pw-u) * var(--pw-size-caption) * 1.15));
+  line-height: 1.3;
+  color: var(--pw-steel);
+}
+
+/* Historical quotation */
+.pw-quote { margin: 0; }
+.pw-quote p {
+  margin: 0;
+  font-size: max(22px, calc(var(--pw-u) * var(--pw-size-quote)));
+  font-style: italic;
+  line-height: 1.22;
+  text-wrap: balance;
+  text-shadow: var(--pw-text-shadow);
+}
+.pw-quote cite {
+  display: block;
+  margin-top: calc(var(--pw-u) * var(--pw-step-3));
+  font-size: max(var(--pw-min-caption), calc(var(--pw-u) * var(--pw-size-caption) * 1.2));
+  font-style: normal;
+  color: var(--pw-steel);
+}
+
+/* ==========================================================================
+   5. Stencil stamp (slide number) and photo credit
+   ========================================================================== */
+
+.pw-stamp {
+  position: absolute;
+  z-index: 2;
+  top: var(--pw-safe-top);
+  right: var(--pw-safe-x);
+  padding: 0.22em 0.4em 0.14em 0.48em;
+  font-family: var(--pw-font-stencil);
+  font-size: max(22px, calc(var(--pw-u) * var(--pw-size-stamp)));
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--pw-bone);
+  border: max(2px, 0.08em) solid currentColor;
+  border-radius: var(--pw-radius-stamp);
+  opacity: var(--pw-stamp-opacity);
+  rotate: -6deg;
+  /* worn ink */
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 0 0 0 5.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23w)'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 0 0 0 5.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23w)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 160px 160px;
+          mask-size: 160px 160px;
+}
+.pw-stamp::before {
+  content: "";
+  position: absolute;
+  inset: 0.1em;
+  border: 1px solid currentColor;
+}
+.pw-stamp::after { content: counter(pw-slide, decimal-leading-zero); }
+
+.pw-credit {
+  position: absolute;
+  z-index: 2;
+  right: var(--pw-safe-x);
+  bottom: var(--pw-hud-clearance);
+  max-width: min(26em, 32%);
+  margin: 0;
+  padding: 0.35em 0.75em;
+  font-size: max(var(--pw-min-caption), calc(var(--pw-u) * var(--pw-size-caption)));
+  line-height: 1.35;
+  text-align: right;
+  color: var(--pw-steel);
+  background: var(--pw-shade);
+  border-radius: var(--pw-radius-stamp);
+}
+
+/* ==========================================================================
+   6. Chart (map slides)
+   ========================================================================== */
+
+.pw-map {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--pw-u) * 11);
+  right: calc(var(--pw-u) * 3);
+  bottom: var(--pw-hud-clearance);
+  left: calc(var(--pw-safe-x) + var(--pw-u) * 36);
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--pw-hull) 88%, transparent);
+  border: var(--pw-hairline) solid var(--pw-rivet);
+  border-radius: var(--pw-radius-panel);
+}
+.pw-map__chart { display: block; flex: 1; width: 100%; min-height: 0; }
+
+.pw-map__grid { fill: none; stroke: var(--pw-rivet); stroke-width: 1; opacity: 0.75; }
+.pw-map__line { fill: none; stroke: var(--pw-coast); stroke-width: 1.2; stroke-dasharray: 5 7; }
+.pw-map__land { fill: var(--pw-land); stroke: var(--pw-coast); stroke-width: 1.1; stroke-linejoin: round; }
+.pw-map__isle { fill: var(--pw-coast); }
+.pw-map__degree { fill: var(--pw-steel); font-family: var(--pw-font-body); font-size: 14px; }
+.pw-map__sea {
+  fill: var(--pw-steel);
+  font-family: var(--pw-font-body);
+  font-size: 19px;
+  font-style: italic;
+  letter-spacing: 0.32em;
+}
+.pw-map__note { fill: var(--pw-red-bright); font-family: var(--pw-font-body); font-size: 22px; font-style: italic; }
+
+.pw-route {
+  fill: none;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+}
+.pw-route--axis { stroke: var(--pw-red); }
+.pw-route--allied { stroke: var(--pw-bone); }
+.pw-route--reach { stroke-width: 2.2; }
+.pw-route--march { stroke-width: 3; stroke-dasharray: 0.1 0.075; }
+
+/* Heads rest 18 chart units early, with the tip on the destination marker's ring. */
+.pw-route-head { fill: var(--pw-bone); offset-rotate: auto; offset-distance: calc(100% - 18px); }
+.pw-route-head--axis { fill: var(--pw-red); }
+
+.pw-marker__ring {
+  fill: none;
+  stroke: var(--pw-gold);
+  stroke-width: 2;
+  opacity: 0.6;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pw-marker__dot { fill: var(--pw-bone); stroke: var(--pw-abyss); stroke-width: 2; }
+.pw-marker--axis .pw-marker__dot { fill: var(--pw-red); }
+.pw-marker__label,
+.pw-marker__date {
+  paint-order: stroke;
+  stroke: var(--pw-hull);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.pw-marker__label { fill: var(--pw-bone); font-family: var(--pw-font-body); font-size: 22px; font-weight: 600; }
+.pw-marker__date {
+  fill: var(--pw-gold);
+  font-family: var(--pw-font-display);
+  font-size: 23px;
+  font-weight: var(--pw-weight-display);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.pw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em 1.8em;
+  padding: 0.65em 1.1em;
+  border-top: var(--pw-hairline) solid var(--pw-rivet);
+  font-size: max(var(--pw-min-caption), calc(var(--pw-u) * var(--pw-size-caption)));
+  line-height: 1.3;
+}
+.pw-legend__item { display: inline-flex; align-items: center; gap: 0.6em; }
+.pw-legend__item::before { content: ""; width: 1.9em; height: 3px; background: var(--pw-bone); }
+.pw-legend__item--axis::before { background: var(--pw-red); }
+.pw-legend__item--strike::before {
+  background: repeating-linear-gradient(90deg, var(--pw-red) 0 0.45em, transparent 0.45em 0.75em);
+}
+.pw-legend__note { margin-left: auto; font-style: italic; color: var(--pw-steel); }
+
+/* ==========================================================================
+   7. Timeline strip (built by the runtime)
+   ========================================================================== */
+
+.pw-timeline {
+  --pw-t: 0;
+  position: absolute;
+  z-index: 4;
+  right: var(--pw-safe-x);
+  bottom: calc(var(--pw-progress-weight) + var(--pw-u) * 0.9);
+  left: var(--pw-safe-x);
+  height: calc(var(--pw-u) * 5.6);
+  pointer-events: none;
+  font-family: var(--pw-font-display);
+  font-weight: var(--pw-weight-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.pw-timeline__axis {
+  position: absolute;
+  top: calc(var(--pw-u) * 3);
+  right: 0;
+  left: 0;
+  height: var(--pw-hairline);
+  background: color-mix(in srgb, var(--pw-steel) 55%, transparent);
+}
+.pw-timeline__ticks {          /* one tick per month */
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--pw-u) * 0.55);
+  background: repeating-linear-gradient(90deg,
+    color-mix(in srgb, var(--pw-steel) 55%, transparent) 0 1px,
+    transparent 1px calc(100% / 60));
+}
+.pw-timeline__year {
+  position: absolute;
+  top: calc(var(--pw-u) * 0.75);
+  left: calc(var(--pw-at) * 100%);
+  padding-left: 0.1em;
+  font-size: max(var(--pw-min-caption), calc(var(--pw-u) * var(--pw-size-label)));
+  letter-spacing: 0.12em;
+  color: var(--pw-steel);
+  transition: color var(--pw-dur-slide) var(--pw-ease-cine);
+}
+.pw-timeline__year::before,
+.pw-timeline__end {            /* year boundaries */
+  content: "";
+  position: absolute;
+  bottom: calc(100% + var(--pw-u) * 0.75);
+  left: 0;
+  width: var(--pw-hairline);
+  height: calc(var(--pw-u) * 1.2);
+  background: var(--pw-steel);
+}
+.pw-timeline__end { bottom: 0; left: auto; right: 0; }
+.pw-timeline__year.is-current { color: var(--pw-bone); }
+.pw-timeline__elapsed {
+  position: absolute;
+  top: -0.5px;
+  left: 0;
+  width: calc(var(--pw-t) * 100%);
+  height: 2px;
+  background: var(--pw-gold);
+}
+.pw-timeline__mark {           /* one per dated slide */
+  position: absolute;
+  top: 50%;
+  left: calc(var(--pw-at) * 100%);
+  width: max(5px, calc(var(--pw-u) * 0.46));
+  height: max(5px, calc(var(--pw-u) * 0.46));
+  translate: -50% -50%;
+  rotate: 45deg;
+  background: var(--pw-abyss);
+  border: 1px solid var(--pw-steel);
+}
+.pw-timeline__mark.is-past { background: var(--pw-gold); border-color: var(--pw-gold); }
+.pw-timeline__cursor {
+  position: absolute;
+  top: calc(var(--pw-u) * -0.9);
+  left: calc(var(--pw-t) * 100%);
+  width: 2px;
+  height: calc(var(--pw-u) * 1.8);
+  translate: -50% 0;
+  background: var(--pw-gold);
+  box-shadow: var(--pw-line-glow);
+}
+.pw-timeline__readout {
+  position: absolute;
+  bottom: calc(100% + var(--pw-u) * 0.35);
+  left: 50%;
+  translate: calc(var(--pw-t) * -100%) 0;   /* never overhangs either end */
+  font-size: max(13px, calc(var(--pw-u) * var(--pw-size-label) * 1.2));
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  color: var(--pw-gold);
+  text-shadow: var(--pw-text-shadow);
+}
+
+/* ==========================================================================
+   8. Progress line, controls, screen-reader status
+   ========================================================================== */
+
+.pw-progress {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--pw-progress-weight);
+  background: var(--pw-gold-faint);
+}
+.pw-progress__bar {
+  width: 100%;
+  height: 100%;
+  background: var(--pw-gold);
+  box-shadow: var(--pw-line-glow);
+  transform: scaleX(var(--pw-progress));
+  transform-origin: left center;
+  transition: transform var(--pw-dur-slide) var(--pw-ease-cine);
+}
+
+.pw-controls {
+  position: absolute;
+  z-index: 6;
+  top: var(--pw-safe-top);
+  right: calc(var(--pw-safe-x) + max(64px, var(--pw-u) * 9));
+  display: flex;
+  gap: 8px;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.pw-deck--awake .pw-controls,
+.pw-controls:focus-within { opacity: 1; }
+.pw-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  cursor: pointer;
+  color: var(--pw-bone);
+  background: var(--pw-shade);
+  border: var(--pw-hairline) solid var(--pw-coast);
+  border-radius: var(--pw-radius-panel);
+}
+.pw-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+.pw-btn:hover { border-color: var(--pw-gold); }
+.pw-btn:focus-visible { outline: 2px solid var(--pw-gold-bright); outline-offset: 2px; }
+.pw-deck:fullscreen:not(.pw-deck--awake) { cursor: none; }
+
+.pw-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   9. Choreography: everything that moves when a slide becomes current
+   Base styles above are the finished state. Animations only supply the start.
+   ========================================================================== */
+
+.pw-slide:is(.is-active, .is-leaving) .pw-photo__img {
+  animation: pw-kenburns var(--pw-slide-duration, var(--pw-dur-kenburns)) linear both;
+}
+.pw-slide:is(.is-active, .is-leaving) .pw-photo {
+  animation: pw-drift-photo calc(var(--pw-dur-slide) * 1.8) var(--pw-ease-cine) both;
+}
+.pw-slide.is-active .pw-lower-third {
+  animation: pw-drift-text calc(var(--pw-dur-slide) * 1.8) var(--pw-ease-cine) both;
+}
+
+.pw-slide.is-active .pw-date {
+  animation:
+    pw-rise var(--pw-dur-rise) var(--pw-ease-cine) var(--pw-delay-date) both,
+    pw-glow var(--pw-dur-glow) ease-in-out calc(var(--pw-delay-date) + 250ms) both;
+}
+.pw-slide.is-active .pw-title {
+  animation: pw-rise var(--pw-dur-rise) var(--pw-ease-cine) var(--pw-delay-title) both;
+}
+.pw-slide.is-active .pw-rule {
+  animation: pw-rule var(--pw-dur-rule) var(--pw-ease-cine) var(--pw-delay-rule) both;
+}
+.pw-slide.is-active :is(.pw-list > li, .pw-lead, .pw-quote, .pw-figure, .pw-enter) {
+  animation: pw-rise var(--pw-dur-rise) var(--pw-ease-cine)
+    calc(var(--pw-delay-list) + var(--pw-i, 0) * var(--pw-stagger)) both;
+}
+.pw-slide.is-active .pw-date--inline {
+  animation: pw-glow var(--pw-dur-glow) ease-in-out
+    calc(var(--pw-delay-list) + var(--pw-i, 0) * var(--pw-stagger) + 450ms) both;
+}
+.pw-slide.is-active .pw-stamp {
+  animation: pw-stamp 440ms var(--pw-ease-cine) var(--pw-delay-stamp) both;
+}
+.pw-slide.is-active :is(.pw-map, .pw-credit) {
+  animation: pw-appear 900ms ease-out 250ms both;
+}
+
+.pw-slide.is-active .pw-route {
+  animation: pw-draw var(--pw-dur, var(--pw-dur-route)) var(--pw-ease-draw)
+    var(--pw-delay, var(--pw-delay-map)) both;
+}
+.pw-slide.is-active .pw-route--march {
+  animation:
+    pw-appear 500ms ease-out var(--pw-delay, var(--pw-delay-map)) both,
+    pw-march 1.4s linear infinite;
+}
+.pw-slide.is-active .pw-route-head {
+  animation:
+    pw-follow var(--pw-dur, var(--pw-dur-route)) var(--pw-ease-draw) var(--pw-delay, var(--pw-delay-map)) both,
+    pw-appear 150ms linear var(--pw-delay, var(--pw-delay-map)) both;
+}
+.pw-slide.is-active .pw-marker {
+  animation: pw-appear 600ms ease-out var(--pw-delay, var(--pw-delay-map)) both;
+}
+.pw-slide.is-active .pw-marker__ring {
+  animation: pw-ping 1500ms var(--pw-ease-cine) var(--pw-delay, var(--pw-delay-map)) 2 both;
+}
+
+.pw-slide.is-leaving :is(.pw-lower-third, .pw-map, .pw-stamp, .pw-credit) {
+  animation: pw-fade-out var(--pw-dur-leave) ease-in both;
+}
+
+/* Restart every animation on the current slide (runtime: replay). */
+.pw-slide.is-replaying,
+.pw-slide.is-replaying * { animation: none !important; }
+
+@keyframes pw-kenburns {
+  from { transform: scale(var(--pw-kb-from)) translate(0, 0); }
+  to   { transform: scale(var(--pw-kb-to)) translate(var(--pw-kb-x, 0%), var(--pw-kb-y, 0%)); }
+}
+@keyframes pw-drift-photo { from { transform: translateX(calc(var(--pw-dir) * var(--pw-entry-photo))); } to { transform: translateX(0); } }
+@keyframes pw-drift-text  { from { transform: translateX(calc(var(--pw-dir) * var(--pw-entry-text))); }  to { transform: translateX(0); } }
+@keyframes pw-rise {
+  from { opacity: 0; transform: translateY(var(--pw-rise)); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes pw-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pw-glow {
+  0%   { color: var(--pw-gold);        text-shadow: 0 0 0 rgba(255, 216, 107, 0),      0 0 0 rgba(212, 160, 23, 0),        0 1px 2px rgba(0, 0, 0, 0.7); }
+  25%  { color: var(--pw-gold-bright); text-shadow: 0 0 0.35em rgba(255, 216, 107, 0.95), 0 0 1.1em rgba(212, 160, 23, 0.85), 0 1px 2px rgba(0, 0, 0, 0.7); }
+  50%  { color: var(--pw-gold);        text-shadow: 0 0 0.1em rgba(255, 216, 107, 0.35),  0 0 0.28em rgba(212, 160, 23, 0.25), 0 1px 2px rgba(0, 0, 0, 0.7); }
+  72%  { color: var(--pw-gold-bright); text-shadow: 0 0 0.3em rgba(255, 216, 107, 0.75),  0 0 0.85em rgba(212, 160, 23, 0.6),  0 1px 2px rgba(0, 0, 0, 0.7); }
+  100% { color: var(--pw-gold);        text-shadow: 0 0 0 rgba(212, 160, 23, 0),       0 0 0.35em rgba(212, 160, 23, 0.28), 0 1px 2px rgba(0, 0, 0, 0.7); }
+}
+@keyframes pw-stamp {
+  0%   { opacity: 0; scale: 2.1; }
+  55%  { opacity: 1; scale: 0.93; }
+  100% { opacity: var(--pw-stamp-opacity); scale: 1; }
+}
+@keyframes pw-appear { from { opacity: 0; } }
+@keyframes pw-fade-out { to { opacity: 0; } }
+@keyframes pw-draw {
+  0%   { stroke-dashoffset: 1; opacity: 0; }
+  2%   { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes pw-march { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -0.35; } }
+@keyframes pw-follow { from { offset-distance: 0%; } to { offset-distance: calc(100% - 18px); } }
+@keyframes pw-ping {
+  0%   { opacity: 1; transform: scale(0.5); }
+  70%  { opacity: 0; transform: scale(3.2); }
+  71%  { opacity: 0; transform: scale(1); }
+  100% { opacity: 0.6; transform: scale(1); }
+}
+@keyframes pw-grain {
+  0%    { transform: translate(0, 0); }
+  12.5% { transform: translate(-67px, 31px); }
+  25%   { transform: translate(43px, -89px); }
+  37.5% { transform: translate(-109px, -47px); }
+  50%   { transform: translate(97px, 73px); }
+  62.5% { transform: translate(-23px, 113px); }
+  75%   { transform: translate(121px, -19px); }
+  87.5% { transform: translate(-83px, -101px); }
+}
+
+/* ==========================================================================
+   10. Slide variants
+   ========================================================================== */
+
+.pw-slide--hero {
+  --pw-delay-date: 500ms;
+  --pw-delay-title: 700ms;
+  --pw-delay-rule: 1100ms;
+  --pw-delay-list: 1350ms;
+  --pw-delay-stamp: 1700ms;
+}
+.pw-slide--hero .pw-overlay {
+  background:
+    linear-gradient(to top, var(--pw-shade) 0%, var(--pw-shade-clear) 52%),
+    linear-gradient(to right, var(--pw-shade) 0%, var(--pw-shade-mid) 46%, var(--pw-shade-clear) 80%);
+}
+.pw-slide--hero .pw-lower-third {
+  bottom: calc(var(--pw-hud-clearance) + var(--pw-u) * 3);
+  width: min(max(calc(var(--pw-u) * 66), 330px), calc(100% - 2 * var(--pw-safe-x)));
+}
+
+.pw-slide--map { --pw-measure: 32; --pw-size-title: 4.8; --pw-size-body: 1.5; }
+/* Title and chart slides carry the credit top left, clear of the wide content. */
+.pw-slide--hero .pw-credit,
+.pw-slide--map .pw-credit {
+  top: var(--pw-safe-top);
+  right: auto;
+  bottom: auto;
+  left: var(--pw-safe-x);
+  text-align: left;
+}
+
+/* For moments of mourning: slower, and nothing pulses or bounces. */
+.pw-slide--somber {
+  --pw-dur-rise: 1600ms;
+  --pw-delay-date: 600ms;
+  --pw-delay-title: 900ms;
+  --pw-delay-rule: 1500ms;
+  --pw-delay-list: 1900ms;
+  --pw-delay-stamp: 2400ms;
+  --pw-kb-to: 1.05;
+  --pw-photo-brightness: 0.7;
+}
+.pw-slide--somber.is-active .pw-date {
+  animation: pw-rise var(--pw-dur-rise) var(--pw-ease-cine) var(--pw-delay-date) both;
+}
+.pw-slide--somber.is-active .pw-stamp {
+  animation: pw-appear 1200ms ease-out var(--pw-delay-stamp) both;
+}
+
+/* ==========================================================================
+   11. Small and portrait screens
+   ========================================================================== */
+
+/* Compact charts (phones either way up): fewer, larger labels. The runtime also
+   switches each chart to its data-pw-compact-viewbox. */
+@container pw-deck (max-aspect-ratio: 1 / 1) or (max-height: 520px) {
+  .pw-marker--minor :is(.pw-marker__label, .pw-marker__date),
+  .pw-map__degree,
+  .pw-map__sea { display: none; }
+  .pw-marker__label { font-size: 31px; }
+  .pw-marker__date { font-size: 32px; }
+  .pw-map__note { font-size: 30px; }
+  .pw-legend { gap: 0.3em 1em; padding: 0.4em 0.7em; }
+  .pw-legend__note { display: none; }
+}
+
+@container pw-deck (max-aspect-ratio: 1 / 1) {
+  .pw-deck > * { --pw-safe-x: calc(var(--pw-u) * var(--pw-step-5)); }
+  .pw-slide { --pw-measure: 100; --pw-focus-x: 64%; --pw-size-title: 5.6; --pw-size-body: 1.75; }
+  .pw-slide--hero { --pw-size-hero: 9.2; }
+  .pw-overlay {
+    background: linear-gradient(to top,
+      var(--pw-shade) 0%, var(--pw-shade) 42%, var(--pw-shade-mid) 64%, var(--pw-shade-clear) 88%);
+  }
+  .pw-slide--hero .pw-overlay {
+    background: linear-gradient(to top,
+      var(--pw-shade) 0%, var(--pw-shade) 36%, var(--pw-shade-mid) 58%, var(--pw-shade-clear) 84%);
+  }
+  .pw-slide--hero .pw-lower-third { width: calc(100% - 2 * var(--pw-safe-x)); }
+  .pw-figures { column-gap: 1.4em; }
+  .pw-figure__label { max-width: 9em; }
+  .pw-credit,
+  .pw-slide--hero .pw-credit,
+  .pw-slide--map .pw-credit {
+    top: var(--pw-safe-top);
+    right: auto;
+    bottom: auto;
+    left: var(--pw-safe-x);
+    max-width: 55%;
+    text-align: left;
+  }
+  .pw-map {
+    top: calc(var(--pw-safe-top) + 56px);
+    right: 12px;
+    bottom: auto;
+    left: 12px;
+    height: 36%;
+  }
+  .pw-controls { top: auto; right: var(--pw-safe-x); bottom: calc(var(--pw-hud-clearance) - 4px); }
+}
+
+@container pw-deck (max-height: 520px) and (min-aspect-ratio: 1 / 1) {
+  .pw-deck > * { --pw-hud-clearance: calc(var(--pw-u) * 7 + 14px); }
+  .pw-slide { --pw-measure: 52; --pw-size-title: 5.4; --pw-size-figure: 5.4; }
+  .pw-slide--map { --pw-measure: 34; --pw-size-title: 4.4; }
+  .pw-list { gap: 0.3em; line-height: 1.3; }
+  .pw-rule { margin: calc(var(--pw-u) * 1) 0; }
+  .pw-figures { column-gap: 1.4em; margin-top: 0.6em; }
+  .pw-figure__label { max-width: 9em; }
+  .pw-credit { top: var(--pw-safe-top); right: auto; bottom: auto; left: var(--pw-safe-x); max-width: 38%; text-align: left; }
+  .pw-map { top: calc(var(--pw-safe-top) + 44px); left: calc(var(--pw-safe-x) + 345px); }
+}
+
+/* ==========================================================================
+   12. Reduced motion (system setting, or data-pw-motion="off")
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-deck *,
+  .pw-deck *::before,
+  .pw-deck *::after { animation: none !important; transition: none !important; }
+  .pw-deck .pw-slide.is-active { transform: none; transition: opacity 300ms linear !important; }
+  .pw-deck .pw-slide.is-leaving { transform: none; }
+  .pw-deck :is(.pw-photo, .pw-lower-third) { translate: none; }
+}
+.pw-deck[data-pw-motion="off"] *,
+.pw-deck[data-pw-motion="off"] *::before,
+.pw-deck[data-pw-motion="off"] *::after { animation: none !important; transition: none !important; }
+.pw-deck[data-pw-motion="off"] .pw-slide.is-active { transform: none; transition: opacity 300ms linear !important; }
+.pw-deck[data-pw-motion="off"] .pw-slide.is-leaving { transform: none; }
+.pw-deck[data-pw-motion="off"] :is(.pw-photo, .pw-lower-third) { translate: none; }
+
+/* ==========================================================================
+   13. Print / PDF: one finished slide per page
+   ========================================================================== */
+
+@page { size: 1920px 1080px; margin: 0; }
+
+@media print {
+  html, body { margin: 0; padding: 0; background: var(--pw-abyss); }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pw-deck,
+  .pw-deck--full { position: static; width: auto; height: auto; overflow: visible; container-type: normal; }
+  .pw-deck > .pw-slide {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    container-type: size;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    break-after: page;
+    break-inside: avoid;
+  }
+  .pw-deck > .pw-slide:last-of-type { break-after: auto; }
+  .pw-deck *,
+  .pw-deck *::before,
+  .pw-deck *::after { animation: none !important; transition: none !important; translate: none; }
+  .pw-overlay::before,
+  .pw-timeline,
+  .pw-progress,
+  .pw-controls,
+  .pw-live { display: none !important; }
+}

@@ -1,0 +1,58 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-01T17:03:12Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "The Pacific War: America vs Japan (1941–1945)",
+ "order": [
+  "cover",
+  "background",
+  "ultimatum",
+  "pearl-harbor",
+  "battles",
+  "island-hopping",
+  "atrocities",
+  "civilians",
+  "potsdam",
+  "surrender",
+  "outcome",
+  "conclusion"
+ ],
+ "sections": {
+  "s1": {
+   "description": "How the conflict began",
+   "start": "cover"
+  },
+  "s2": {
+   "description": "From Pearl Harbor through the island campaigns",
+   "start": "pearl-harbor"
+  },
+  "s3": {
+   "description": "The human cost",
+   "start": "atrocities"
+  },
+  "s4": {
+   "description": "The end of the war and its lessons",
+   "start": "potsdam"
+  }
+ },
+ "faces": {
+  "oswald": {
+   "family": "Oswald",
+   "href": "https://fonts.googleapis.com/css2?family=Oswald:wght@400..700&display=swap"
+  },
+  "public-sans": {
+   "family": "Public Sans",
+   "href": "https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;700&display=swap"
+  }
+ },
+ "designSystems": []
+}
