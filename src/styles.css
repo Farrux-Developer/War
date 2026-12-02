@@ -67,9 +67,18 @@ html.is-scrollview #stage .reveal { position: relative; height: 100%; }
   padding: 0 !important;
   text-align: left;
   overflow: hidden;
+  /* the same properties reveal.css transitions, spelled out: without reveal.css (the fallback) the default is `all`,
+     and the slide's height would animate from 0 to 100vh over 900 ms */
+  transition-property: transform-origin, transform, visibility, opacity;
   transition-duration: 900ms !important;
   transition-timing-function: var(--pw-ease) !important;
 }
+
+/* reveal.css gives a slide position:absolute and no height. Every layer inside is absolute too, so without this the
+   slide is 0 px high and the stage is blank. The scroll view sets its own size with !important and ignores this.
+   Scoped to a running deck: the plain fallback has its own height, and a height that changed from 100% to 100vh would
+   animate under the 900 ms transition above (no reveal.css there, so the transition applies to every property). */
+html:not(.pw-failed) .reveal .slides > section.pw-slide { height: 100%; }
 
 /* scroll proxy: invisible, drives the animations while the deck is presenting */
 #pw-proxy {
@@ -90,7 +99,8 @@ body { timeline-scope: --pw-proxy, --pw-stage; }
 html.is-scrollview #pw-proxy { display: none; }
 
 /* ------------------------------------------------------------------ slide */
-.pw-slide {
+/* `section.`: reveal.js copies the class list onto the .slide-background clone of every slide; the clones stay plain */
+section.pw-slide {
   position: relative;
   overflow: hidden;
   isolation: isolate;

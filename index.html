@@ -101,9 +101,18 @@ html.is-scrollview #stage .reveal { position: relative; height: 100%; }
   padding: 0 !important;
   text-align: left;
   overflow: hidden;
+  /* the same properties reveal.css transitions, spelled out: without reveal.css (the fallback) the default is `all`,
+     and the slide's height would animate from 0 to 100vh over 900 ms */
+  transition-property: transform-origin, transform, visibility, opacity;
   transition-duration: 900ms !important;
   transition-timing-function: var(--pw-ease) !important;
 }
+
+/* reveal.css gives a slide position:absolute and no height. Every layer inside is absolute too, so without this the
+   slide is 0 px high and the stage is blank. The scroll view sets its own size with !important and ignores this.
+   Scoped to a running deck: the plain fallback has its own height, and a height that changed from 100% to 100vh would
+   animate under the 900 ms transition above (no reveal.css there, so the transition applies to every property). */
+html:not(.pw-failed) .reveal .slides > section.pw-slide { height: 100%; }
 
 /* scroll proxy: invisible, drives the animations while the deck is presenting */
 #pw-proxy {
@@ -124,7 +133,8 @@ body { timeline-scope: --pw-proxy, --pw-stage; }
 html.is-scrollview #pw-proxy { display: none; }
 
 /* ------------------------------------------------------------------ slide */
-.pw-slide {
+/* `section.`: reveal.js copies the class list onto the .slide-background clone of every slide; the clones stay plain */
+section.pw-slide {
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -1625,7 +1635,9 @@ function boot() {
     tlFill: $('.pw-tl__fill'), tlTicks: $$('.pw-tl__tick'), tlHits: $$('.pw-tl__hit'), tlYears: $$('.pw-tl__years span'),
     topFill: $('#pw-topbar i'), timeFill: $('#pw-timebar i'),
   };
-  const slideEls = function () { return $$('.pw-slide', stage); };
+  // `section` matters: reveal.js clones every slide into a `.slide-background` div and copies the slide's classes onto it,
+  // so a bare `.pw-slide` would also match those 12 empty clones (and they come first in the DOM).
+  const slideEls = function () { return $$('section.pw-slide', stage); };
   const N = slideEls().length;
   const TITLES = slideEls().map(function (s) { return s.getAttribute('data-title') || ''; });
 

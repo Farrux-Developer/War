@@ -241,3 +241,14 @@ def test_vercel_config_serves_the_service_worker_fresh():
 def test_committed_index_html_is_the_current_build(page):
     committed = (ROOT / "index.html").read_text(encoding="utf-8")
     assert committed == page, "index.html is stale: run python3 src/build.py"
+
+
+def test_slides_never_transition_their_height():
+    """Without reveal.css (the fallback) `transition-property` defaults to `all`; a slide whose height changes from
+    100% to 100vh then grows for 900 ms and the layout depends on when it is measured."""
+    css = (ROOT / "src" / "styles.css").read_text()
+    block = css[css.index(".reveal .slides > section {"):]
+    block = block[: block.index("}")]
+    prop = [l for l in block.splitlines() if "transition-property" in l]
+    assert prop, "transition-property must be spelled out"
+    assert "all" not in prop[0] and "height" not in prop[0]

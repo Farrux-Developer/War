@@ -77,7 +77,9 @@ function boot() {
     tlFill: $('.pw-tl__fill'), tlTicks: $$('.pw-tl__tick'), tlHits: $$('.pw-tl__hit'), tlYears: $$('.pw-tl__years span'),
     topFill: $('#pw-topbar i'), timeFill: $('#pw-timebar i'),
   };
-  const slideEls = function () { return $$('.pw-slide', stage); };
+  // `section` matters: reveal.js clones every slide into a `.slide-background` div and copies the slide's classes onto it,
+  // so a bare `.pw-slide` would also match those 12 empty clones (and they come first in the DOM).
+  const slideEls = function () { return $$('section.pw-slide', stage); };
   const N = slideEls().length;
   const TITLES = slideEls().map(function (s) { return s.getAttribute('data-title') || ''; });
 
